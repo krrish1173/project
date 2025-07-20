@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Health Chatbot</title>
+  <style>
+    body {
+    font-family: Arial, sans-serif;
+    background-color: #000000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    background-image: url(' https://dl.geimshospital.com/uploads/image/ITJqMPiJ-geims-campus.webp');
+  }
+  
+  .chat-container {
+    width: 400px;
+    height: 500px;
+    border: 2px solid #814848;
+    border-radius: 10px;
+    background-color: #8d727299;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .chat-box {
+    flex-grow: 1;
+    padding: 10px;
+    overflow-y: auto;
+  }
+  
+  .chat-box p {
+    margin: 5px 0;
+  }
+  
+  .chat-box .user-msg {
+    background-color: #ff7878d6;
+    padding: 5px;
+    border-radius: 10px;
+  }
+  
+  .chat-box .bot-msg {
+    background-color: #ffcccc9e;
+    padding: 5px;
+    border-radius: 10px;
+  }
+  
+  input[type="text"] {
+    padding: 10px;
+    width: 100%;
+    border: none;
+    border-top: 1px solid #ccc;
+    box-sizing: border-box;
+  }
+  
+  button {
+    padding: 10px;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    width: 100%;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  
+  button:hover {
+    background-color: #45a049;
+  }
+  
+  </style>
+  <script>let step = 0;
+    let selectedHealthType = '';
+    let age = '';
+    let gender = '';
+    let symptoms = [];
+    
+    const symptomDefinitions = {
+      mental: {
+        anxiety: "Anxiety is a feeling of worry, nervousness, or unease about something with an uncertain outcome.",
+        depression: "Depression is a mood disorder characterized by persistent feelings of sadness, hopelessness, and a lack of interest in daily activities.",
+        stress: "Stress is a state of mental or emotional strain resulting from challenging or demanding circumstances.",
+        "mood swings": "Mood swings refer to rapid and extreme changes in emotional states, often from very happy to very sad.",
+        insomnia: "Insomnia is the inability to fall asleep or stay asleep, leading to inadequate rest.",
+        loneliness: "Loneliness is a feeling of sadness or distress caused by being alone or socially isolated.",
+        "low self-esteem": "Low self-esteem refers to a negative perception of oneself, often characterized by feelings of inadequacy or unworthiness.",
+        ptsd: "PTSD (Post-Traumatic Stress Disorder) is a mental health condition triggered by experiencing or witnessing a traumatic event.",
+        ocd: "OCD (Obsessive-Compulsive Disorder) is a condition characterized by repetitive, intrusive thoughts (obsessions) and behaviors (compulsions).",
+        "panic attacks": "Panic attacks are sudden periods of intense fear or discomfort, often accompanied by physical symptoms such as a racing heart.",
+        burnout: "Burnout is a state of emotional, physical, and mental exhaustion caused by excessive and prolonged stress."
+      },
+      physical: {
+        headache: "A headache is pain or discomfort in the head, scalp, or neck, often caused by stress, dehydration, or illness.",
+        fatigue: "Fatigue is a feeling of extreme tiredness, lack of energy, or weakness, which can be caused by various physical or mental conditions.",
+        fever: "A fever is a temporary increase in body temperature, often due to infection or illness.",
+        cough: "A cough is a reflex action to clear the throat or airways, often due to infection or irritation."
+      }
+    };
+    
+    function sendMessage() {
+      let userInput = document.getElementById('user-input').value.trim();
+      
+      if (userInput === '') return;
+    
+      displayMessage(userInput, 'user-msg');
+    
+      if (step === 0) {
+        handleHealthChoice(userInput);
+      } else if (step === 1) {
+        handleAgeGenderInput(userInput);
+      } else if (step === 2) {
+        handleSymptomChoice(userInput);
+      } else if (step === 3) {
+        giveDefinitionsAndRemedies(symptoms);
+      }
+      
+      document.getElementById('user-input').value = '';
+    }
+    
+    function displayMessage(message, sender) {
+      const messageElement = document.createElement('p');
+      messageElement.className = sender;
+      messageElement.textContent = message;
+      document.getElementById('chat-box').appendChild(messageElement);
+      document.getElementById('chat-box').scrollTop = document.getElementById('chat-box').scrollHeight;
+    }
+    
+    function startConversation() {
+      step = 0; 
+      selectedHealthType = ''; 
+      age = '';
+      gender = '';
+      symptoms = [];
+      
+      displayMessage("Hello! What kind of health would you like to know about today? Type 'mental' or 'physical'.", 'bot-msg');
+    }
+    
+    function handleHealthChoice(input) {
+      input = input.toLowerCase();
+      
+      if (input.includes('mental')) {
+        selectedHealthType = 'mental';
+        step = 1;
+        displayMessage("Great! Please tell me your age and gender (e.g., '25 male').", 'bot-msg');
+      } else if (input.includes('physical')) {
+        selectedHealthType = 'physical';
+        step = 1;
+        displayMessage("Got it! Please tell me your age and gender (e.g., '30 female').", 'bot-msg');
+      } else {
+        displayMessage("I didn’t quite understand. Please type 'mental' or 'physical' to choose the type of health.", 'bot-msg');
+      }
+    }
+    
+    function handleAgeGenderInput(input) {
+      let [userAge, userGender] = input.toLowerCase().split(' ');
+    
+      if (isNaN(userAge) || !['male', 'female', 'other'].includes(userGender)) {
+        displayMessage("Please provide your age and gender in the format 'age gender' (e.g., '25 male').", 'bot-msg');
+      } else {
+        age = userAge;
+        gender = userGender;
+        step = 2;
+        askSymptoms();
+      }
+    }
+    
+    function askSymptoms() {
+      if (selectedHealthType === 'mental') {
+        displayMessage("Now, please tell me if you have any of the following mental health symptoms:", 'bot-msg');
+        displayMessage("1. Anxiety\n2. Depression\n3. Stress\n4. Mood swings\n5. Insomnia\n6. Loneliness\n7. Low self-esteem\n8. PTSD\n9. OCD\n10. Panic attacks\n11. Burnout", 'bot-msg');
+        displayMessage("Please type the symptoms you have, separating them with commas (e.g., 'anxiety, depression').", 'bot-msg');
+      } else if (selectedHealthType === 'physical') {
+        displayMessage("Now, please tell me if you have any of the following physical health symptoms:", 'bot-msg');
+        displayMessage("1. Headache\n2. Fatigue\n3. Fever\n4. Cough", 'bot-msg');
+        displayMessage("Please type the symptoms you have, separating them with commas (e.g., 'headache, fatigue').", 'bot-msg');
+      }
+    }
+    
+    function handleSymptomChoice(input) {
+      let inputSymptoms = input.toLowerCase().split(',').map(symptom => symptom.trim());
+      let recognizedSymptoms = [];
+    
+      if (selectedHealthType === 'mental') {
+        const mentalSymptoms = ['anxiety', 'depression', 'stress', 'mood swings', 'insomnia', 'loneliness', 'low self-esteem', 'ptsd', 'ocd', 'panic attacks', 'burnout'];
+        inputSymptoms.forEach(symptom => {
+          if (mentalSymptoms.includes(symptom)) {
+            recognizedSymptoms.push(symptom);
+          }
+        });
+      } else if (selectedHealthType === 'physical') {
+        const physicalSymptoms = ['headache', 'fatigue', 'fever', 'cough'];
+        inputSymptoms.forEach(symptom => {
+          if (physicalSymptoms.includes(symptom)) {
+            recognizedSymptoms.push(symptom);
+          }
+        });
+      }
+    
+      if (recognizedSymptoms.length > 0) {
+        symptoms = recognizedSymptoms;
+        step = 3;
+        displayMessage(`You mentioned the following symptoms: ${recognizedSymptoms.join(', ')}. Let me define them for you before I provide remedies.`, 'bot-msg');
+        giveDefinitionsAndRemedies(recognizedSymptoms);
+      } else {
+        displayMessage("I'm sorry, I couldn't recognize those symptoms. Please try again with a list from the provided options.", 'bot-msg');
+      }
+    }
+    
+    function giveDefinitionsAndRemedies(symptoms) {
+      let advice = '';
+      
+      symptoms.forEach(symptom => {
+        // Provide definition
+        advice += `**Definition of ${symptom}:**\n${symptomDefinitions[selectedHealthType][symptom]}\n\n`;
+    
+        // Provide remedies
+        if (selectedHealthType === 'mental') {
+          if (symptom === 'anxiety') {
+            advice += "For anxiety: Try deep breathing exercises, mindfulness, and talking to a counselor. Avoid caffeine and excessive stress.\n";
+          } else if (symptom === 'depression') {
+            advice += "For depression: Exercise, a balanced diet, and socializing can help. Avoid isolation and neglecting self-care.\n";
+          } else if (symptom === 'stress') {
+            advice += "For stress: Take regular breaks, meditate, and prioritize relaxation. Avoid overworking and burnout.\n";
+          } else if (symptom === 'mood swings') {
+            advice += "For mood swings: Practice regular exercise, maintain a balanced diet, and get enough sleep. Avoid stress triggers and poor nutrition.\n";
+          } else if (symptom === 'insomnia') {
+            advice += "For insomnia: Follow a consistent sleep schedule, limit screen time before bed, and practice relaxation techniques. Avoid caffeine and heavy meals before bedtime.\n";
+          } else if (symptom === 'loneliness') {
+            advice += "For loneliness: Try connecting with friends and family, join a community, and practice self-care. Avoid isolation and excessive time on social media.\n";
+          } else if (symptom === 'low self-esteem') {
+            advice += "For low self-esteem: Practice positive affirmations, engage in activities that make you feel good, and consider speaking to a therapist. Avoid negative self-talk and comparison.\n";
+          } else if (symptom === 'ptsd') {
+            advice += "For PTSD: Seek therapy such as CBT (Cognitive Behavioral Therapy), practice grounding techniques, and consider joining a support group. Avoid triggers and isolation.\n";
+          } else if (symptom === 'ocd') {
+            advice += "For OCD: Cognitive behavioral therapy (CBT) and exposure therapy can help. Avoid compulsive behaviors and negative thought patterns.\n";
+          } else if (symptom === 'panic attacks') {
+            advice += "For panic attacks: Practice deep breathing, mindfulness, and grounding exercises. Avoid caffeine and stress.\n";
+          } else if (symptom === 'burnout') {
+            advice += "For burnout: Take time off, prioritize self-care, and learn to say no. Avoid overworking and neglecting your mental health.\n";
+          }
+        } else if (selectedHealthType === 'physical') {
+          if (symptom === 'headache') {
+            advice += "For headaches: Stay hydrated, reduce screen time, and get enough rest. Avoid excessive caffeine and stress.\n";
+          } else if (symptom === 'fatigue') {
+            advice += "For fatigue: Ensure you are getting enough sleep, eat nutritious meals, and exercise regularly. Avoid overworking and poor nutrition.\n";
+          } else if (symptom === 'fever') {
+            advice += "For fever: Stay hydrated, rest, and take fever-reducing medication if necessary. Avoid exposure to cold air and overexertion.\n";
+          } else if (symptom === 'cough') {
+            advice += "For cough: Drink warm fluids, use honey, and rest. Avoid smoking and exposure to dust.\n";
+          }
+        }
+      });
+      
+      displayMessage(advice, 'bot-msg');
+    }
+    
+    window.onload = startConversation;
+    </script>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-box" id="chat-box">
+      
+    </div>
+    <input type="text" id="user-input" placeholder="Type your message..." onkeyup="if(event.key === 'Enter'){ sendMessage(); }" />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+
+</body>
+</html>
